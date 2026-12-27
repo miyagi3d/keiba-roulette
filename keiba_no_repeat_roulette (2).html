@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>競馬ノーリピートルーレット</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--panel:#1a2635;--gold:#f4c45e;--muted:#a9b7c8;--green:#4fd1a1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#26384b,#101722 58%);color:#f4f7fb;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;min-height:100vh;padding:24px 14px}
+main{max-width:720px;margin:auto}.brand{color:var(--gold);font-size:12px;letter-spacing:.18em;font-weight:800}
+h1{font-size:clamp(25px,5vw,38px);margin:8px 0}.sub{color:var(--muted);margin:0 0 22px}
+.panel{background:rgba(26,38,53,.94);border:1px solid #34465b;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 12px 35px #0003}
+label{display:block;font-weight:700;margin-bottom:8px}.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+input{background:#101a27;border:1px solid #52647a;color:white;border-radius:12px;padding:12px;font-size:17px;width:110px}
+.modes{display:flex;gap:8px;flex-wrap:wrap}.mode{border:1px solid #52647a;color:#dce6f1;background:#111d2b;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer}.mode.active{background:var(--gold);border-color:var(--gold);color:#17202a}
+.wheel-wrap{display:grid;place-items:center;padding:8px 0 16px}.wheel{width:min(76vw,330px);aspect-ratio:1;border-radius:50%;border:9px solid #d6b65f;background:conic-gradient(#d64e4e 0 30deg,#f0f0e8 30deg 60deg,#315f9b 60deg 90deg,#f0f0e8 90deg 120deg,#278568 120deg 150deg,#f0f0e8 150deg 180deg,#d64e4e 180deg 210deg,#f0f0e8 210deg 240deg,#315f9b 240deg 270deg,#f0f0e8 270deg 300deg,#278568 300deg 330deg,#f0f0e8 330deg);display:grid;place-items:center;box-shadow:0 0 0 5px #80652c,0 14px 30px #0007;transition:transform 1.1s cubic-bezier(.12,.72,.12,1);position:relative}
+.wheel:after{content:"";position:absolute;width:72px;height:72px;background:#172333;border:4px solid var(--gold);border-radius:50%;box-shadow:0 3px 10px #0008}
+.wheel span{z-index:1;font-size:20px;font-weight:900;color:#fff;text-shadow:0 2px 4px #000}
+.pointer{font-size:27px;color:var(--gold);margin-bottom:-10px;z-index:2}
+button{border:0;border-radius:13px;padding:14px 20px;font-size:16px;font-weight:800;cursor:pointer}
+.spin{background:var(--gold);color:#17202a;width:100%;font-size:18px}.spin:disabled{opacity:.4;cursor:not-allowed}.secondary{background:#31445b;color:white}
+.result{font-size:clamp(34px,8vw,54px);font-weight:900;letter-spacing:.05em;color:var(--gold);text-align:center;padding:8px}
+.note,.muted{color:var(--muted);font-size:13px}.picks{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:14px 0}.ball{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#f4f2e9;color:#182333;font-weight:900;font-size:19px;border:3px solid #d6b65f}
+.stats{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;gap:10px;flex-wrap:wrap}.history{display:flex;gap:8px;flex-wrap:wrap}.tag{background:#101a27;border:1px solid #40536a;padding:7px 11px;border-radius:999px;font-weight:700}
+.actions{display:flex;gap:10px;margin-top:14px}.actions button{flex:1}.warning{color:#ffd98b}
+@media(max-width:480px){.panel{padding:16px}.actions{flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+ <div class="brand">HORSE RACING / RANDOM PICKER</div>
+ <h1>競馬ノーリピートルーレット</h1>
+ <p class="sub">一度出た馬番は、そのレース中はもう出ない！3頭をランダムに選ぼう。</p>
+ <section class="panel">
+  <div class="row">
+   <div><label for="count">出走頭数</label><input id="count" type="number" min="3" max="18" value="16"></div>
+   <div style="flex:1"><label>馬券の種類</label><div class="modes"><button class="mode active" data-mode="tan">3連単</button><button class="mode" data-mode="puku">3連複</button></div></div>
+  </div>
+  <p class="note">出走頭数は3〜18頭。抽選は各馬番同じ確率で、重複なしです。</p>
+ </section>
+ <section class="panel">
+  <div class="wheel-wrap"><div class="pointer">▼</div><div class="wheel" id="wheel"><span id="wheelText">START</span></div></div>
+  <button class="spin" id="spin">ルーレットを回す</button>
+  <p class="note" id="status" style="text-align:center">1頭ずつ抽選します。3頭選ばれると買い目が完成！</p>
+ </section>
+ <section class="panel">
+  <div class="stats"><span>今回の選出</span><span id="remaining">残り16頭</span></div>
+  <div class="picks" id="picks"><span class="muted">まだ馬番は選ばれていません</span></div>
+  <div class="result" id="result">---</div>
+  <div class="muted" id="resultLabel" style="text-align:center">買い目</div>
+  <div class="actions"><button class="secondary" id="undo" disabled>1頭戻す</button><button class="secondary" id="reset">最初から</button></div>
+ </section>
+ <section class="panel">
+  <label>抽選履歴</label><div class="history" id="history"><span class="muted">履歴はまだありません</span></div>
+ </section>
+ <p class="note warning">※このルーレットは馬番をランダムに選ぶツールです。的中や利益を保証するものではありません。無理のない範囲で楽しんでください。</p>
+</main>
+<script>
+const countEl=document.getElementById('count'), wheel=document.getElementById('wheel'), wheelText=document.getElementById('wheelText');
+const spinBtn=document.getElementById('spin'), picksEl=document.getElementById('picks'), resultEl=document.getElementById('result');
+const remainingEl=document.getElementById('remaining'), statusEl=document.getElementById('status'), historyEl=document.getElementById('history');
+const undoBtn=document.getElementById('undo'); let mode='tan', drawn=[], history=[], busy=false, rotation=0;
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('active',x===b));mode=b.dataset.mode;update()}));
+function total(){return Math.max(3,Math.min(18,Number(countEl.value)||16))}
+countEl.addEventListener('change',()=>{countEl.value=total();reset()});
+function secureIndex(max){if(window.crypto&&crypto.getRandomValues){const range=4294967296,limit=range-range%max;const a=new Uint32Array(1);do{crypto.getRandomValues(a)}while(a[0]>=limit);return a[0]%max}return Math.floor(Math.random()*max)}
+function update(){
+ const n=total(), left=n-drawn.length; remainingEl.textContent=`残り${left}頭`;
+ picksEl.innerHTML=drawn.length?drawn.map(v=>`<span class="ball">${v}</span>`).join(''):'<span class="muted">まだ馬番は選ばれていません</span>';
+ undoBtn.disabled=busy||!drawn.length;
+ spinBtn.disabled=busy||drawn.length>=3;
+ spinBtn.textContent=drawn.length>=3?'3頭選出完了':'ルーレットを回す';
+ if(drawn.length===3){const bet=mode==='tan'?drawn.join(' → '):[...drawn].sort((a,b)=>a-b).join(' - ');resultEl.textContent=bet;document.getElementById('resultLabel').textContent=mode==='tan'?'3連単（着順どおり）':'3連複（順不同）';statusEl.textContent='買い目が完成！「最初から」で次の抽選へ。'}
+ else {resultEl.textContent='---';document.getElementById('resultLabel').textContent='買い目';statusEl.textContent=`あと${3-drawn.length}頭選ぶと買い目が完成します。`}
+ historyEl.innerHTML=history.length?history.map((v,i)=>`<span class="tag">${i+1}頭目：${v}番</span>`).join(''):'<span class="muted">履歴はまだありません</span>';
+}
+function spin(){
+ if(busy||drawn.length>=3)return; const remaining=Array.from({length:total()},(_,i)=>i+1).filter(x=>!drawn.includes(x)); if(!remaining.length)return;
+ const winner=remaining[secureIndex(remaining.length)]; busy=true;spinBtn.disabled=true;undoBtn.disabled=true;wheelText.textContent='…';
+ rotation+=360*5+secureIndex(360);wheel.style.transform=`rotate(${rotation}deg)`;
+ let ticks=0;const timer=setInterval(()=>{wheelText.textContent=remaining[secureIndex(remaining.length)]+'番';if(++ticks>=10){clearInterval(timer);wheelText.textContent=winner+'番';drawn.push(winner);history.push(winner);busy=false;update()}},100);
+}
+function reset(){drawn=[];history=[];rotation=0;wheel.style.transform='rotate(0deg)';wheelText.textContent='START';busy=false;update()}
+spinBtn.addEventListener('click',spin);document.getElementById('reset').addEventListener('click',reset);
+undoBtn.addEventListener('click',()=>{if(busy||!drawn.length)return;drawn.pop();history.pop();update()});
+update();
+</script>
+</body>
+</html>
